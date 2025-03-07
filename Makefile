@@ -65,6 +65,7 @@ OBJS	+= pci.o
 OBJS	+= smmuv3.o
 OBJS	+= term.o
 OBJS	+= vfio/core.o
+OBJS	+= vfio/iommufd.o
 OBJS	+= vfio/pci.o
 OBJS	+= vfio/legacy.o
 OBJS	+= virtio/blk.o

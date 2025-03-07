@@ -374,6 +374,8 @@ static int vfio__init(struct kvm *kvm)
 	}
 	kvm_vfio_device = device.fd;
 
+	if (kvm->cfg.iommufd)
+		return iommufd__init(kvm);
 	return legacy_vfio__init(kvm);
 }
 dev_base_init(vfio__init);
@@ -393,6 +395,9 @@ static int vfio__exit(struct kvm *kvm)
 	kvm__for_each_mem_bank(kvm, KVM_MEM_TYPE_RAM, vfio_unmap_mem_bank, NULL);
 
 	free(kvm->cfg.vfio_devices);
+
+	if (kvm->cfg.iommufd)
+		return iommufd__exit(kvm);
 
 	return legacy_vfio__exit(kvm);
 }
