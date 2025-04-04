@@ -69,6 +69,42 @@ err_out:
 	return ret;
 }
 
+static int iommufd_alloc_s2bypass_hwpt(struct vfio_device *vdev)
+{
+	int ret;
+	struct iommu_hwpt_alloc alloc_hwpt;
+	struct vfio_device_attach_iommufd_pt attach_data;
+
+	alloc_hwpt.size = sizeof(struct iommu_hwpt_alloc);
+	/* stage1 translate stage 2 bypass table if stage1 is supported */
+	alloc_hwpt.flags = 0;
+	alloc_hwpt.dev_id = vdev->bound_devid;
+	alloc_hwpt.pt_id = ioas_id;
+	alloc_hwpt.data_type = IOMMU_HWPT_DATA_NONE;
+	alloc_hwpt.data_len = 0;
+	alloc_hwpt.data_uptr = 0;
+
+	if (ioctl(iommu_fd, IOMMU_HWPT_ALLOC, &alloc_hwpt)) {
+		ret = -errno;
+		pr_err("Failed to allocate HWPT");
+		goto err_out;
+	}
+
+	attach_data.argsz = sizeof(attach_data);
+	attach_data.flags = 0;
+	attach_data.pt_id = alloc_hwpt.out_hwpt_id;
+
+	if (ioctl(vdev->fd, VFIO_DEVICE_ATTACH_IOMMUFD_PT, &attach_data)) {
+		ret = -errno;
+		vfio_dev_err(vdev, "failed to attach to IOAS ");
+		goto err_out;
+	}
+	return 0;
+
+err_out:
+	return ret;
+}
+
 static int iommufd_configure_device(struct kvm *kvm, struct vfio_device *vdev)
 {
 	int ret;
@@ -77,8 +113,6 @@ static int iommufd_configure_device(struct kvm *kvm, struct vfio_device *vdev)
 	bool found_dev = false;
 	char pci_dev_path[PATH_MAX];
 	char vfio_dev_path[PATH_MAX];
-	struct iommu_hwpt_alloc alloc_hwpt;
-	struct vfio_device_attach_iommufd_pt attach_data;
 
 	ret = snprintf(pci_dev_path, PATH_MAX, "%s/vfio-dev/", vdev->sysfs_path);
 	if (ret < 0 || ret == PATH_MAX)
@@ -127,29 +161,9 @@ static int iommufd_configure_device(struct kvm *kvm, struct vfio_device *vdev)
 	if (ret)
 		goto err_close_device;
 
-	alloc_hwpt.size = sizeof(struct iommu_hwpt_alloc);
-	alloc_hwpt.flags = 0;
-	alloc_hwpt.dev_id = vdev->bound_devid;
-	alloc_hwpt.pt_id = ioas_id;
-	alloc_hwpt.data_type = IOMMU_HWPT_DATA_NONE;
-	alloc_hwpt.data_len = 0;
-	alloc_hwpt.data_uptr = 0;
-
-	if (ioctl(iommu_fd, IOMMU_HWPT_ALLOC, &alloc_hwpt)) {
-		ret = -errno;
-		pr_err("Failed to allocate HWPT");
+	ret = iommufd_alloc_s2bypass_hwpt(vdev);
+	if (ret)
 		goto err_close_device;
-	}
-
-	attach_data.argsz = sizeof(attach_data);
-	attach_data.flags = 0;
-	attach_data.pt_id = alloc_hwpt.out_hwpt_id;
-
-	if (ioctl(vdev->fd, VFIO_DEVICE_ATTACH_IOMMUFD_PT, &attach_data)) {
-		ret = -errno;
-		vfio_dev_err(vdev, "failed to attach to IOAS ");
-		goto err_close_device;
-	}
 
 	closedir(dir);
 	return 0;
