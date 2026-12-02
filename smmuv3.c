@@ -70,7 +70,13 @@ enum arm_smmu_cmdq_opcode {
 
 static void smmuv3_handle_op_cfgi_all(struct arm_smmu_cmd *arm_smmu_cmd)
 {
+	u64 stream_id = arm_smmu_cmd->data64[0] >> 32;
+	u64 range = arm_smmu_cmd->data64[1] & 0x1F;
+	u64 start = stream_id & ~((2 >> range) - 1);
+	u64 end = start + (2 << range) - 1;
 
+	printf("%s stream id=0x%llx range=0x%llx start=0x%llx end=0x%llx\n", __func__,
+			stream_id, range, start, end);
 }
 
 static void smmuv3_handle_op_tlbi_nsnh_all(struct arm_smmu_cmd *arm_smmu_cmd)
