@@ -40,7 +40,10 @@ static u64 evtq_irq_cfg0;
 #define CMD_OPCODE(val) (val & 0xff)
 
 struct arm_smmu_cmd {
-	u8 data[16];
+	union {
+		u8 data8[16];
+		u64 data64[2];
+	};
 };
 
 enum arm_smmu_cmdq_opcode {
@@ -92,7 +95,7 @@ static void smmuv3_handle_cmdq_prod(struct kvm *kvm)
 	u32 index;
 	for (index = cmdq_cons, arm_smmu_cmd += index; index < cmdq_prod; index++, arm_smmu_cmd++) {
 		
-		switch (arm_smmu_cmd->data[0])
+		switch (arm_smmu_cmd->data8[0])
 		{
 		case CMDQ_OP_CFGI_ALL:
 			smmuv3_handle_op_cfgi_all(arm_smmu_cmd);
@@ -104,7 +107,7 @@ static void smmuv3_handle_cmdq_prod(struct kvm *kvm)
 			break;
 		default:
 			printf("%s1 index=0x%x unhandled opcode=0x%x\n", __func__, 
-							index, arm_smmu_cmd->data[0]);
+							index, arm_smmu_cmd->data8[0]);
 			break;
 		}
 		if (index == entries) {
