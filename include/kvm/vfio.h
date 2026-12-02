@@ -126,4 +126,18 @@ void vfio_unmap_region(struct kvm *kvm, struct vfio_region *region);
 int vfio_pci_setup_device(struct kvm *kvm, struct vfio_device *device);
 void vfio_pci_teardown_device(struct kvm *kvm, struct vfio_device *vdev);
 
+int vfio_map_mem_range(struct kvm *kvm, __u64 host_addr, __u64 iova, __u64 size);
+int vfio_unmap_mem_range(struct kvm *kvm, __u64 iova, __u64 size);
+
+struct kvm_mem_bank;
+int vfio_map_mem_bank(struct kvm *kvm, struct kvm_mem_bank *bank, void *data);
+int vfio_unmap_mem_bank(struct kvm *kvm, struct kvm_mem_bank *bank, void *data);
+int vfio_configure_reserved_regions(struct kvm *kvm, struct vfio_group *group);
+int legacy_vfio__init(struct kvm *kvm);
+int legacy_vfio__exit(struct kvm *kvm);
+
+extern int kvm_vfio_device;
+extern struct list_head vfio_groups;
+extern struct vfio_device *vfio_devices;
+
 #endif /* KVM__VFIO_H */
