@@ -70,17 +70,31 @@ enum arm_smmu_cmdq_opcode {
 
 static void smmuv3_handle_op_prefetch_cfg(struct arm_smmu_cmd *arm_smmu_cmd)
 {
-	
+	u64 ssid = (arm_smmu_cmd->data64[0] & 0xffffffff) >> 12; // lazy me
+	u64 sid = arm_smmu_cmd->data64[0] >> 32;
+	u64 ssv = (arm_smmu_cmd->data64[0] >> 12) & 1;
+
+	printf("%s ssid=0x%llx sid=0x%llx ssv=%lld\n",
+		__func__, ssid, sid, ssv);
 }
 
 static void smmuv3_handle_op_cfgi_ste(struct arm_smmu_cmd *arm_smmu_cmd)
 {
-	
+	u64 sid = arm_smmu_cmd->data64[0] >> 32;
+	u64 leaf = arm_smmu_cmd->data64[1] & 1;
+
+	printf("%s sid=0x%llx leaf=%lld\n",
+		__func__, sid, leaf);
 }
 
 static void smmuv3_handle_op_cfgi_cd(struct arm_smmu_cmd *arm_smmu_cmd)
 {
-	
+	u64 ssid = (arm_smmu_cmd->data64[0] & 0xffffffff) >> 12; // lazy me
+	u64 sid = arm_smmu_cmd->data64[0] >> 32;
+	u64 leaf = arm_smmu_cmd->data64[1] & 1;
+
+	printf("%s ssid=0x%llx sid=0x%llx leaf=%lld\n",
+		__func__, ssid, sid, leaf);
 }
 
 static void smmuv3_handle_op_cfgi_all(struct arm_smmu_cmd *arm_smmu_cmd)
@@ -96,7 +110,7 @@ static void smmuv3_handle_op_cfgi_all(struct arm_smmu_cmd *arm_smmu_cmd)
 
 static void smmuv3_handle_op_tlbi_nsnh_all(struct arm_smmu_cmd *arm_smmu_cmd)
 {
-	
+	printf("%s\n", __func__);
 }
 
 static void smmuv3_handle_cmdq_prod(struct kvm *kvm)
@@ -264,7 +278,6 @@ static void smmuv3_mmio_access_64b(struct kvm *kvm, u64 addr, u8 *data, u8 is_wr
 		}
 		memcpy(data, &value, 8);
 	}
-
 }
 
 static void smmuv3_mmio_access(struct kvm_cpu *vcpu, u64 addr, u8 *data,
