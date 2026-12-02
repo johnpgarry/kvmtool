@@ -101,6 +101,9 @@ static void smmuv3_mmio_access_32b(u64 addr, u8 *data, u8 is_write)
 		case 0x54: // IRQ_CTRLACK
 			value = irq_ctrl;
 			break;
+		case 0x98:  // CMDQ_PROD
+			value = cmdq_prod;
+			break;
 		case 0x9c:  // CMDQ_CONS
 			value = cmdq_cons;
 			break;
