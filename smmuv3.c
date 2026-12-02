@@ -68,6 +68,21 @@ enum arm_smmu_cmdq_opcode {
 	CMDQ_OP_CMD_SYNC = 0x46,
 };
 
+static void smmuv3_handle_op_prefetch_cfg(struct arm_smmu_cmd *arm_smmu_cmd)
+{
+	
+}
+
+static void smmuv3_handle_op_cfgi_ste(struct arm_smmu_cmd *arm_smmu_cmd)
+{
+	
+}
+
+static void smmuv3_handle_op_cfgi_cd(struct arm_smmu_cmd *arm_smmu_cmd)
+{
+	
+}
+
 static void smmuv3_handle_op_cfgi_all(struct arm_smmu_cmd *arm_smmu_cmd)
 {
 	u64 stream_id = arm_smmu_cmd->data64[0] >> 32;
@@ -103,6 +118,15 @@ static void smmuv3_handle_cmdq_prod(struct kvm *kvm)
 		
 		switch (arm_smmu_cmd->data8[0])
 		{
+		case CMDQ_OP_PREFETCH_CFG:
+			smmuv3_handle_op_prefetch_cfg(arm_smmu_cmd);
+			break;
+		case CMDQ_OP_CFGI_STE:
+			smmuv3_handle_op_cfgi_ste(arm_smmu_cmd);
+			break;
+		case CMDQ_OP_CFGI_CD:
+			smmuv3_handle_op_cfgi_cd(arm_smmu_cmd);
+			break;
 		case CMDQ_OP_CFGI_ALL:
 			smmuv3_handle_op_cfgi_all(arm_smmu_cmd);
 			break;
