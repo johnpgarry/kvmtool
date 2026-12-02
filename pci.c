@@ -513,6 +513,8 @@ int pci__init(struct kvm *kvm)
 	if (r < 0)
 		goto err_unregister_data;
 
+	printf("%s calling kvm__register_mmio KVM_MMIO_START=0x%llx\n", __func__, KVM_MMIO_START);
+
 	r = kvm__register_mmio(kvm, KVM_PCI_CFG_AREA, PCI_CFG_SIZE, false,
 			       pci_config_mmio_access, kvm);
 	if (r < 0)

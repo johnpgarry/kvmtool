@@ -18,6 +18,8 @@ int device__register(struct device_header *dev)
 	struct device_bus *bus;
 	struct rb_node **node, *parent = NULL;
 
+	printf("%s dev=%p\n", __func__, dev);
+
 	if (dev->bus_type >= DEVICE_BUS_MAX) {
 		pr_warning("Ignoring device registration on unknown bus %d\n",
 			   dev->bus_type);
