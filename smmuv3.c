@@ -37,8 +37,86 @@ static u64 evtq_irq_cfg0;
 
 #define ARM_SMMU_EVTQ_IRQ_CFG0		0xb0
 
+#define CMD_OPCODE(val) (val & 0xff)
 
-static void smmuv3_mmio_access_32b(u64 addr, u8 *data, u8 is_write)
+struct arm_smmu_cmd {
+	u8 data[16];
+};
+
+enum arm_smmu_cmdq_opcode {
+	CMDQ_OP_PREFETCH_CFG = 0x1,
+	CMDQ_OP_CFGI_STE = 0x3,
+	CMDQ_OP_CFGI_ALL = 0x4,
+	CMDQ_OP_CFGI_CD = 0x5,
+	CMDQ_OP_CFGI_CD_ALL = 0x6,
+	CMDQ_OP_TLBI_NH_ALL = 0x10,
+	CMDQ_OP_TLBI_NH_ASID = 0x11,
+	CMDQ_OP_TLBI_NH_VA = 0x12,
+	CMDQ_OP_TLBI_NH_VAA = 0x13,
+	CMDQ_OP_TLBI_EL2_ALL = 0x20,
+	CMDQ_OP_TLBI_EL2_ASID = 0x21,
+	CMDQ_OP_TLBI_EL2_VA = 0x22,
+	CMDQ_OP_TLBI_S12_VMALL = 0x28,
+	CMDQ_OP_TLBI_S2_IPA = 0x2a,
+	CMDQ_OP_TLBI_NSNH_ALL = 0x30,
+	CMDQ_OP_ATC_INV = 0x40,
+	CMDQ_OP_PRI_RESP = 0x41,
+	CMDQ_OP_RESUME = 0x44,
+	CMDQ_OP_CMD_SYNC = 0x46,
+};
+
+static void smmuv3_handle_op_cfgi_all(struct arm_smmu_cmd *arm_smmu_cmd)
+{
+
+}
+
+static void smmuv3_handle_op_tlbi_nsnh_all(struct arm_smmu_cmd *arm_smmu_cmd)
+{
+	
+}
+
+static void smmuv3_handle_cmdq_prod(struct kvm *kvm)
+{
+	u64 base = cmdq_base;
+	u64 log = cmdq_base & 0x1F;
+	u64 entries = 1 << log;
+
+	base >>= 5;
+	base <<= 8 + 5;
+	base >>= 8;
+
+//	printf("%s1 base=0x%llx cmdq_base=0x%llx cmdq_prod=0x%x cmdq_cons=0x%x\n",
+//		__func__, base, cmdq_base, cmdq_prod, cmdq_cons);
+
+	struct arm_smmu_cmd *arm_smmu_cmd = (struct arm_smmu_cmd *)guest_flat_to_host(kvm, base);
+	u32 index;
+	for (index = cmdq_cons, arm_smmu_cmd += index; index < cmdq_prod; index++, arm_smmu_cmd++) {
+		
+		switch (arm_smmu_cmd->data[0])
+		{
+		case CMDQ_OP_CFGI_ALL:
+			smmuv3_handle_op_cfgi_all(arm_smmu_cmd);
+			break;
+		case CMDQ_OP_TLBI_NSNH_ALL:
+			smmuv3_handle_op_tlbi_nsnh_all(arm_smmu_cmd);
+			break;
+		case CMDQ_OP_CMD_SYNC:
+			break;
+		default:
+			printf("%s1 index=0x%x unhandled opcode=0x%x\n", __func__, 
+							index, arm_smmu_cmd->data[0]);
+			break;
+		}
+		if (index == entries) {
+			printf("%s2 index=0x%x entries=0x%llx wrapping cmdq_cons=0x%x cmdq_prod=0x%x\n", __func__, 
+							index, entries, cmdq_cons, cmdq_prod);
+			index = 0;
+		}
+	}
+	cmdq_cons = cmdq_prod;
+}
+
+static void smmuv3_mmio_access_32b(struct kvm *kvm, u64 addr, u8 *data, u8 is_write)
 {
 	if (is_write) {
 		u32 value;
@@ -61,6 +139,7 @@ static void smmuv3_mmio_access_32b(u64 addr, u8 *data, u8 is_write)
 			break;
 		case 0x98:  // CMDQ_PROD
 			memcpy(&cmdq_prod, data, 4);
+			smmuv3_handle_cmdq_prod(kvm);
 			break;
 		case 0x9c:  // CMDQ_CONS
 			memcpy(&cmdq_cons, data, 4);
@@ -116,7 +195,7 @@ static void smmuv3_mmio_access_32b(u64 addr, u8 *data, u8 is_write)
 	}
 }
 
-static void smmuv3_mmio_access_64b(u64 addr, u8 *data, u8 is_write)
+static void smmuv3_mmio_access_64b(struct kvm *kvm, u64 addr, u8 *data, u8 is_write)
 {
 	if (is_write) {
 		u64 value;
@@ -161,10 +240,10 @@ static void smmuv3_mmio_access(struct kvm_cpu *vcpu, u64 addr, u8 *data,
 	addr -= SMMUV3_AREA;
 
 	if (len == 4) {
-		smmuv3_mmio_access_32b(addr, data, is_write);
+		smmuv3_mmio_access_32b(kvm, addr, data, is_write);
 		return;
 	} else if (len == 8) {
-		smmuv3_mmio_access_64b(addr, data, is_write);
+		smmuv3_mmio_access_64b(kvm, addr, data, is_write);
 		return;
 	}
 
